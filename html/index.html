@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drive — Archive.org & Portainer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .dark ::-webkit-scrollbar-thumb { background: #334155; }
+        .drag-over { outline: 2px dashed #f97316; outline-offset: -8px; background: rgb(249 115 22 / 0.05); }
+    </style>
+</head>
+<body class="bg-[#fafafa] dark:bg-[#0a0a0a] text-zinc-900 dark:text-zinc-100 antialiased selection:bg-violet-500/20">
+<div class="flex h-screen overflow-hidden">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed lg:relative z-40 w-[280px] h-full bg-white dark:bg-zinc-900 border-r border-zinc-200 dark:border-zinc-800 flex flex-col transition-transform -translate-x-full lg:translate-x-0">
+        <div class="h-16 flex items-center px-5 border-b border-zinc-200 dark:border-zinc-800">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-zinc-900 dark:bg-white flex items-center justify-center">
+                    <i data-lucide="hard-drive" class="w-4 h-4 text-white dark:text-black"></i>
+                </div>
+                <span class="font-semibold tracking-tight">drive</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 font-medium">PRO</span>
+            </div>
+        </div>
+        
+        <nav class="flex-1 overflow-y-auto p-3 space-y-6">
+            <div>
+                <div class="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Library</div>
+                <div class="space-y-0.5">
+                    <button data-view="drive" class="nav-btn w-full flex items-center gap-3 px-2.5 py-2 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900">
+                        <i data-lucide="folder" class="w-4 h-4"></i>
+                        <span class="text-sm font-medium">My Drive</span>
+                        <span class="ml-auto text-[11px] opacity-70" id="nav-count">0</span>
+                    </button>
+                    <button data-view="starred" class="nav-btn w-full flex items-center gap-3 px-2.5 py-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
+                        <i data-lucide="star" class="w-4 h-4"></i>
+                        <span class="text-sm">Starred</span>
+                    </button>
+                    <button data-view="recent" class="nav-btn w-full flex items-center gap-3 px-2.5 py-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
+                        <i data-lucide="clock" class="w-4 h-4"></i>
+                        <span class="text-sm">Recent</span>
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <div class="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Integrations</div>
+                <div class="space-y-0.5">
+                    <button data-view="archive" class="nav-btn w-full flex items-center gap-3 px-2.5 py-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 group">
+                        <i data-lucide="archive" class="w-4 h-4"></i>
+                        <span class="text-sm">Archive.org</span>
+                        <span id="ia-status-dot" class="ml-auto w-1.5 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700 group-[.active]:bg-orange-500"></span>
+                    </button>
+                    <button data-view="portainer" class="nav-btn w-full flex items-center gap-3 px-2.5 py-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 group">
+                        <i data-lucide="server" class="w-4 h-4"></i>
+                        <span class="text-sm">Portainer</span>
+                        <span id="pt-status-dot" class="ml-auto w-1.5 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700 group-[.active]:bg-blue-500"></span>
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <div class="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Storage</div>
+                <div class="px-2.5">
+                    <div class="h-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                        <div id="storage-bar" class="h-full w-[32%] bg-zinc-900 dark:bg-zinc-100 rounded-full transition-all"></div>
+                    </div>
+                    <div class="flex justify-between mt-1.5">
+                        <span class="text-[11px] text-zinc-500">3.2 GB used</span>
+                        <span class="text-[11px] text-zinc-500">10 GB</span>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="p-3 border-t border-zinc-200 dark:border-zinc-800">
+            <div class="flex items-center gap-2.5 px-2.5 py-2">
+                <img src="https://api.dicebear.com/7.x/initials/svg?seed=UX" class="w-7 h-7 rounded-full bg-zinc-100" />
+                <div class="flex-1 min-w-0">
+                    <div class="text-xs font-medium truncate">Alex Rivera</div>
+                    <div class="text-[11px] text-zinc-500">Pro plan</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="flex-1 flex flex-col min-w-0 bg-[#fafafa] dark:bg-[#0a0a0a]">
+        <!-- Topbar -->
+        <header class="h-[60px] flex items-center gap-3 px-4 lg:px-6 border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl sticky top-0 z-30">
+            <button id="menuBtn" class="lg:hidden p-2 -ml-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            
+            <div class="flex-1 max-w-[640px] relative hidden sm:block">
+                <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none"></i>
+                <input id="searchInput" type="text" placeholder="Search files, archives, containers…" class="w-full h-9 pl-9 pr-3 bg-zinc-100 dark:bg-zinc-800 border-0 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:bg-white dark:focus:bg-zinc-900 transition-all" />
+                <kbd class="absolute right-2.5 top-1/2 -translate-y-1/2 hidden md:block text-[10px] px-1.5 py-0.5 bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600 rounded font-medium">⌘K</kbd>
+            </div>
+
+            <div class="flex items-center gap-1 ml-auto">
+                <!-- Integration indicators -->
+                <div class="hidden sm:flex items-center gap-2 mr-2 pl-2 border-l border-zinc-200 dark:border-zinc-800">
+                    <div class="relative group">
+                        <div id="indicator-ia" class="w-7 h-7 grid place-items-center rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
+                            <i data-lucide="archive" class="w-3.5 h-3.5 text-zinc-500"></i>
+                        </div>
+                        <div class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-zinc-300 dark:bg-zinc-700 border-2 border-white dark:border-zinc-900" id="ind-ia-dot"></div>
+                    </div>
+                    <div class="relative group">
+                        <div id="indicator-pt" class="w-7 h-7 grid place-items-center rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
+                            <i data-lucide="server" class="w-3.5 h-3.5 text-zinc-500"></i>
+                        </div>
+                        <div class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-zinc-300 dark:bg-zinc-700 border-2 border-white dark:border-zinc-900" id="ind-pt-dot"></div>
+                    </div>
+                </div>
+
+                <div class="flex items-center bg-zinc-100 dark:bg-zinc-800 rounded-lg p-0.5">
+                    <button id="gridViewBtn" class="p-1.5 rounded-md bg-white dark:bg-zinc-700 shadow-sm">
+                        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button id="listViewBtn" class="p-1.5 rounded-md text-zinc-500 hover:text-zinc-900 dark:hover:text-white">
+                        <i data-lucide="list" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <button id="uploadBtn" class="ml-1 h-9 px-3.5 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-lg text-sm font-medium hover:opacity-90 active:opacity-80 flex items-center gap-1.5">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">New</span>
+                </button>
+
+                <button id="settingsBtn" class="w-9 h-9 grid place-items-center rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
+                    <i data-lucide="settings-2" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Content -->
+        <main class="flex-1 overflow-y-auto">
+            <!-- DRIVE VIEW -->
+            <div id="drive-view" class="p-4 lg:p-6 max-w-[1600px] mx-auto w-full">
+                <div class="flex items-center justify-between mb-5">
+                    <h1 class="text-[22px] font-semibold tracking-tight">My Drive</h1>
+                    <div class="flex items-center gap-2 text-xs text-zinc-500">
+                        <span id="fileCount">0 items</span>
+                        <span>•</span>
+                        <span>Updated now</span>
+                    </div>
+                </div>
+
+                <div id="dropZone" class="mb-6 border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 text-center bg-white/50 dark:bg-zinc-900/50 hover:border-violet-500/50 transition-colors cursor-pointer">
+                    <div class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400 mb-3">
+                        <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                    </div>
+                    <div class="text-sm font-medium">Drop files here or click to upload</div>
+                    <div class="text-xs text-zinc-500 mt-1">Supports local files, URLs, Archive.org, and Portainer</div>
+                    <input type="file" id="fileInput" multiple class="hidden">
+                </div>
+
+                <div id="gridContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-3"></div>
+                
+                <div id="listContainer" class="hidden bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+                    <div class="grid grid-cols-12 gap-4 px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                        <div class="col-span-6 lg:col-span-5">Name</div>
+                        <div class="col-span-2 hidden lg:block">Source</div>
+                        <div class="col-span-2">Size</div>
+                        <div class="col-span-4 lg:col-span-3 text-right">Modified</div>
+                    </div>
+                    <div id="listBody" class="divide-y divide-zinc-100 dark:divide-zinc-800"></div>
+                </div>
+
+                <div id="emptyState" class="hidden py-24 text-center">
+                    <div class="inline-flex w-12 h-12 rounded-2xl bg-zinc-100 dark:bg-zinc-800 items-center justify-center mb-3">
+                        <i data-lucide="folder-open" class="w-6 h-6 text-zinc-400"></i>
+                    </div>
+                    <div class="font-medium">No files yet</div>
+                    <div class="text-sm text-zinc-500 mt-1">Upload your first file or connect an integration</div>
+                </div>
+            </div>
+
+            <!-- ARCHIVE.ORG VIEW -->
+            <div id="archive-view" class="hidden p-4 lg:p-6 max-w-[1600px] mx-auto w-full">
+                <div class="flex items-start justify-between gap-4 mb-6">
+                    <div>
+                        <h1 class="text-[22px] font-semibold tracking-tight flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-orange-500 grid place-items-center"><i data-lucide="archive" class="w-4 h-4 text-white"></i></span>
+                            Archive.org
+                        </h1>
+                        <p class="text-sm text-zinc-500 mt-1.5">Search 100M+ items, import to Drive, or publish your own</p>
+                    </div>
+                    <button id="archiveUploadBtn" class="h-9 px-3.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-sm font-medium flex items-center gap-1.5 shrink-0">
+                        <i data-lucide="arrow-up-to-line" class="w-3.5 h-3.5"></i>
+                        <span>Upload</span>
+                    </button>
+                </div>
+
+                <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 p-3.5 mb-5">
+                    <div class="flex gap-2">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"></i>
+                            <input id="archiveSearch" placeholder="Search the Internet Archive…" class="w-full h-10 pl-9 pr-3 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30" />
+                        </div>
+                        <button id="archiveSearchBtn" class="h-10 px-4 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-lg text-sm font-medium hover:opacity-90">Search</button>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 mt-3">
+                        <button class="archive-quick text-[11px] px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700" data-q="collection:(opensource_movies OR feature_films)">Movies</button>
+                        <button class="archive-quick text-[11px] px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700" data-q="mediatype:texts">Books</button>
+                        <button class="archive-quick text-[11px] px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700" data-q="mediatype:audio">Audio</button>
+                        <button class="archive-quick text-[11px] px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700" data-q="mediatype:software">Software</button>
+                    </div>
+                </div>
+
+                <div id="archiveLoading" class="hidden place-items-center py-16">
+                    <div class="w-6 h-6 border-2 border-orange-600 border-t-transparent rounded-full animate-spin"></div>
+                </div>
+                <div id="archiveResults" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+                <div id="archiveEmpty" class="py-20 text-center">
+                    <i data-lucide="archive" class="w-10 h-10 mx-auto text-zinc-300 dark:text-zinc-700 mb-3"></i>
+                    <div class="text-sm text-zinc-500">Search Archive.org to get started</div>
+                </div>
+            </div>
+
+            <!-- PORTAINER VIEW -->
+            <div id="portainer-view" class="hidden p-4 lg:p-6 max-w-[1600px] mx-auto w-full">
+                <div class="flex items-start justify-between gap-4 mb-6">
+                    <div>
+                        <h1 class="text-[22px] font-semibold tracking-tight flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-blue-600 grid place-items-center"><i data-lucide="server" class="w-4 h-4 text-white"></i></span>
+                            Portainer
+                        </h1>
+                        <p class="text-sm text-zinc-500 mt-1.5">Browse containers, volumes, and import files to Drive</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button id="portainerRefreshBtn" class="h-9 w-9 grid place-items-center border border-zinc-200 dark:border-zinc-800 rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-800">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button id="portainerConnectBtn" class="h-9 px-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium flex items-center gap-1.5">
+                            <i data-lucide="plug" class="w-3.5 h-3.5"></i>
+                            <span>Connect</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="portainerNotConfigured" class="bg-white dark:bg-zinc-900 border border-amber-200 dark:border-amber-900/50 rounded-xl p-8 text-center">
+                    <div class="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-600 mx-auto grid place-items-center mb-3">
+                        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="font-medium mb-1">Portainer not configured</h3>
+                    <p class="text-sm text-zinc-500 mb-4 max-w-md mx-auto">Add your Portainer URL and API key in Settings to manage Docker containers and import files.</p>
+                    <button onclick="openSettings('portainer')" class="h-9 px-4 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-lg text-sm font-medium">Open Settings</button>
+                </div>
+
+                <div id="portainerContent" class="hidden space-y-4">
+                    <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 p-4 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                            <div>
+                                <div class="text-sm font-medium" id="pt-endpoint-name">Endpoint</div>
+                                <div class="text-xs text-zinc-500" id="pt-endpoint-url">—</div>
+                            </div>
+                        <div class="text-right">
+                            <div class="text-xs text-zinc-500">Containers</div>
+                            <div class="text-lg font-semibold" id="pt-stats">0</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+                        <div class="px-4 h-11 flex items-center border-b border-zinc-200 dark:border-zinc-800 text-[13px] font-medium">
+                            <i data-lucide="box" class="w-4 h-4 mr-2 text-zinc-500"></i>
+                            Containers
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead class="bg-zinc-50 dark:bg-zinc-800/50 text-[11px] uppercase tracking-wider text-zinc-500">
+                                    <tr>
+                                        <th class="text-left px-4 py-2.5 font-medium">Name</th>
+                                        <th class="text-left px-4 py-2.5 font-medium hidden md:table-cell">Image</th>
+                                        <th class="text-left px-4 py-2.5 font-medium">Status</th>
+                                        <th class="text-left px-4 py-2.5 font-medium hidden lg:table-cell">Ports</th>
+                                        <th class="text-right px-4 py-2.5 font-medium">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="portainerContainers" class="divide-y divide-zinc-100 dark:divide-zinc-800"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+                        <div class="px-4 h-11 flex items-center border-b border-zinc-200 dark:border-zinc-800 text-[13px] font-medium">
+                            <i data-lucide="hard-drive" class="w-4 h-4 mr-2 text-zinc-500"></i>
+                            Volumes
+                        </div>
+                        <div id="portainerVolumes" class="divide-y divide-zinc-100 dark:divide-zinc-800 max-h-[300px] overflow-y-auto"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Overlay for mobile -->
+<div id="overlay" class="lg:hidden fixed inset-0 bg-black/50 z-30 hidden"></div>
+
+<!-- Upload Modal -->
+<div id="uploadModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeUpload()"></div>
+    <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-[480px] bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800">
+        <div class="flex items-center justify-between px-5 h-14 border-b border-zinc-200 dark:border-zinc-800">
+            <h3 class="font-semibold">New upload</h3>
+            <button onclick="closeUpload()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-5">
+            <div class="flex gap-1.5 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-lg mb-4">
+                <button data-tab="local" class="upload-tab flex-1 h-8 rounded-md bg-white dark:bg-zinc-700 shadow-sm text-sm font-medium">Local file</button>
+                <button data-tab="url" class="upload-tab flex-1 h-8 rounded-md text-sm font-medium text-zinc-600 dark:text-zinc-400">From URL</button>
+            </div>
+            
+            <div id="tab-local">
+                <label class="block border-2 border-dashed border-zinc-200 dark:border-zinc-700 rounded-xl p-8 text-center cursor-pointer hover:border-violet-500/50 transition-colors">
+                    <i data-lucide="file-up" class="w-8 h-8 mx-auto text-zinc-400 mb-2"></i>
+                    <div class="text-sm font-medium">Choose files</div>
+                    <div class="text-xs text-zinc-500 mt-1">or drag and drop</div>
+                    <input type="file" id="modalFileInput" multiple class="hidden">
+                </label>
+            </div>
+            
+            <div id="tab-url" class="hidden space-y-3">
+                <div>
+                    <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">File URL</label>
+                    <input id="urlInput" type="url" placeholder="https://..." class="mt-1.5 w-full h-10 px-3 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/30">
+                </div>
+                <div class="flex gap-1.5">
+                    <button class="url-preset flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs font-medium hover:bg-orange-500/20" data-prefix="https://archive.org/download/">
+                        <i data-lucide="archive" class="w-3 h-3"></i> Archive.org
+                    </button>
+                    <button class="url-preset flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-medium hover:bg-blue-500/20" data-prefix="">
+                        <i data-lucide="server" class="w-3 h-3"></i> Portainer
+                    </button>
+                </div>
+                <button id="urlAddBtn" class="w-full h-10 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-lg text-sm font-medium hover:opacity-90">Add to Drive</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Preview Modal -->
+<div id="previewModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/80 backdrop-blur-md" onclick="closePreview()"></div>
+    <div class="absolute inset-0 lg:inset-8 flex flex-col bg-white dark:bg-zinc-900 lg:rounded-2xl overflow-hidden">
+        <div class="h-14 flex items-center justify-between px-4 border-b border-zinc-200 dark:border-zinc-800 shrink-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <div id="previewIcon" class="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 grid place-items-center shrink-0"></div>
+                <div class="min-w-0">
+                    <div id="previewTitle" class="font-medium truncate text-sm"></div>
+                    <div id="previewMeta" class="text-xs text-zinc-500"></div>
+                </div>
+            </div>
+            <div class="flex items-center gap-1">
+                <button id="previewDownload" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800"><i data-lucide="download" class="w-4 h-4"></i></button>
+                <button onclick="closePreview()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+        </div>
+        <div id="previewContent" class="flex-1 overflow-auto bg-zinc-50 dark:bg-black grid place-items-center p-4"></div>
+    </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settingsModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeSettings()"></div>
+    <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-[720px] max-h-[85vh] bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 flex flex-col">
+        <div class="flex items-center justify-between px-5 h-14 border-b border-zinc-200 dark:border-zinc-800 shrink-0">
+            <h3 class="font-semibold flex items-center gap-2"><i data-lucide="settings-2" class="w-4 h-4"></i> Settings</h3>
+            <button onclick="closeSettings()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="flex flex-1 min-h-0">
+            <div class="w-[180px] border-r border-zinc-200 dark:border-zinc-800 p-3 hidden sm:block">
+                <button data-settings="archive" class="settings-nav w-full text-left px-2.5 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-sm font-medium flex items-center gap-2">
+                    <i data-lucide="archive" class="w-3.5 h-3.5 text-orange-600"></i> Archive.org
+                </button>
+                <button data-settings="portainer" class="settings-nav w-full text-left px-2.5 py-2 rounded-lg text-sm font-medium flex items-center gap-2 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                    <i data-lucide="server" class="w-3.5 h-3.5 text-blue-600"></i> Portainer
+                </button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-5">
+                <!-- Archive.org Settings -->
+                <div id="settings-archive" class="settings-pane">
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="font-medium">Internet Archive</h4>
+                        <span id="ia-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600">Not configured</span>
+                    </div>
+                    <div class="space-y-3.5">
+                        <div class="grid sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Access Key</label>
+                                <input id="ia-access" type="password" class="mt-1.5 w-full h-9 px-3 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
+                            </div>
+                            <div>
+                                <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Secret Key</label>
+                                <input id="ia-secret" type="password" class="mt-1.5 w-full h-9 px-3 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
+                            </div>
+                        </div>
+                        <div class="grid sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Default Collection</label>
+                                <input id="ia-collection" type="text" value="opensource" class="mt-1.5 w-full h-9 px-3 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
+                            </div>
+                            <div>
+                                <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Identifier Prefix</label>
+                                <input id="ia-prefix" type="text" placeholder="myfiles" class="mt-1.5 w-full h-9 px-3 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
+                            </div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50">
+                            <div class="flex gap-2.5">
+                                <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                                <div class="text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                                    <strong>Local-only storage:</strong> Keys are saved in your browser's localStorage and never sent to our servers. For uploads, requests go directly to archive.org (may require CORS proxy).
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Portainer Settings -->
+                <div id="settings-portainer" class="settings-pane hidden">
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="font-medium">Portainer CE/EE</h4>
+                        <span id="pt-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600">Not configured</span>
+                    </div>
+                    <div class="space-y-3.5">
+                        <div>
+                            <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Portainer URL</label>
+                            <input id="pt-url" type="url" placeholder="https://portainer.example.com" class="mt-1.5 w-full h-9 px-3 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
+                        </div>
+                        <div class="grid sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">API Key</label>
+                                <input id="pt-key" type="password" placeholder="ptr_..." class="mt-1.5 w-full h-9 px-3 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
+                            </div>
+                            <div>
+                                <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Endpoint ID</label>
+                                <input id="pt-endpoint" type="number" value="1" class="mt-1.5 w-full h-9 px-3 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
+                            </div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50">
+                            <div class="flex gap-2.5">
+                                <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
+                                <div class="text-xs text-blue-900 dark:text-blue-200 leading-relaxed">
+                                    Enable CORS in Portainer or use a reverse proxy. API requests are made directly from your browser to your Portainer instance.
+                                </div>
+                            </div>
+                        </div>
+                        <button id="pt-test" class="h-9 px-3.5 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 flex items-center gap-1.5">
+                            <i data-lucide="plug-zap" class="w-3.5 h-3.5"></i> Test Connection
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="flex items-center justify-between px-5 h-14 border-t border-zinc-200 dark:border-zinc-800 shrink-0">
+            <div class="text-xs text-zinc-500">Settings are stored locally</div>
+            <div class="flex gap-2">
+                <button onclick="closeSettings()" class="h-9 px-3.5 rounded-lg text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800">Cancel</button>
+                <button onclick="saveSettings()" class="h-9 px-3.5 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-lg text-sm font-medium">Save changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Archive Upload Modal -->
+<div id="archiveUploadModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeArchiveUpload()"></div>
+    <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-[560px] bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800">
+        <div class="flex items-center justify-between px-5 h-14 border-b border-zinc-200 dark:border-zinc-800">
+            <h3 class="font-semibold flex items-center gap-2"><i data-lucide="arrow-up-to-line" class="w-4 h-4 text-orange-600"></i> Upload to Archive.org</h3>
+            <button onclick="closeArchiveUpload()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+            <div>
+                <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Source file</label>
+                <div class="mt-1.5 flex gap-2">
+                    <select id="ia-file-source" class="flex-1 h-9 px-3 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
+                        <option value="new">Upload new file</option>
+                    </select>
+                    <label class="h-9 px-3.5 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-lg text-sm font-medium flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i> Browse
+                        <input type="file" id="ia-file-input" class="hidden">
+                    </label>
+                </div>
+                <div id="ia-file-name" class="mt-1.5 text-xs text-zinc-500 hidden"></div>
+            </div>
+            
+            <div class="grid sm:grid-cols-2 gap-3.5">
+                <div>
+                    <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Identifier</label>
+                    <input id="ia-identifier" type="text" class="mt-1.5 w-full h-9 px-3 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm font-mono" placeholder="my-item-2024">
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Collection</label>
+                    <input id="ia-upload-collection" type="text" class="mt-1.5 w-full h-9 px-3 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm">
+                </div>
+            </div>
+
+            <div>
+                <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Title</label>
+                <input id="ia-title" type="text" class="mt-1.5 w-full h-9 px-3 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm" placeholder="My Awesome Upload">
+            </div>
+
+            <div>
+                <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Description</label>
+                <textarea id="ia-description" rows="2" class="mt-1.5 w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm resize-none"></textarea>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <input type="checkbox" id="ia-use-proxy" class="w-4 h-4 rounded border-zinc-300 text-orange-600 focus:ring-orange-500">
+                <label for="ia-use-proxy" class="text-xs text-zinc-600 dark:text-zinc-400">Use CORS proxy (corsproxy.io) — required for direct browser uploads</label>
+            </div>
+
+            <div id="ia-progress-wrap" class="hidden">
+                <div class="h-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                    <div id="ia-progress" class="h-full w-0 bg-orange-600 transition-all"></div>
+                </div>
+                <div class="flex justify-between mt-1.5">
+                    <span class="text-[11px] text-zinc-500" id="ia-progress-text">Uploading...</span>
+                    <span class="text-[11px] text-zinc-500" id="ia-progress-pct">0%</span>
+                </div>
+            </div>
+
+            <div id="ia-result" class="hidden p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900"></div>
+        </div>
+        <div class="flex items-center justify-end gap-2 px-5 h-14 border-t border-zinc-200 dark:border-zinc-800">
+            <button onclick="closeArchiveUpload()" class="h-9 px-3.5 rounded-lg text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800">Cancel</button>
+            <button id="ia-upload-btn" class="h-9 px-3.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-sm font-medium flex items-center gap-1.5">
+                <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Upload
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Portainer Browse Modal -->
+<div id="portainerBrowseModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closePtBrowse()"></div>
+    <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-[720px] max-h-[85vh] bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 flex flex-col">
+        <div class="flex items-center justify-between px-5 h-14 border-b border-zinc-200 dark:border-zinc-800 shrink-0">
+            <h3 class="font-semibold flex items-center gap-2"><i data-lucide="folder-open" class="w-4 h-4 text-blue-600"></i> Browse Container</h3>
+            <button onclick="closePtBrowse()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-5 space-y-4 overflow-y-auto">
+            <div class="flex items-center gap-2 text-xs">
+                <span class="px-2 py-1 rounded bg-zinc-100 dark:bg-zinc-800 font-medium" id="pt-browse-name">container</span>
+                <i data-lucide="chevron-right" class="w-3 h-3 text-zinc-400"></i>
+                <span class="text-zinc-500" id="pt-browse-id"></span>
+            </div>
+            
+            <div>
+                <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Path</label>
+                <div class="mt-1.5 flex gap-2">
+                    <input id="pt-path" type="text" value="/" class="flex-1 h-9 px-3 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm font-mono">
+                    <button id="pt-list-btn" class="h-9 px-3.5 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-lg text-sm font-medium">List</button>
+                    <button id="pt-download-tar" class="h-9 px-3.5 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 flex items-center gap-1.5">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i> .tar
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-zinc-950 rounded-xl border border-zinc-800 overflow-hidden">
+                <div class="h-8 flex items-center px-3 border-b border-zinc-800 bg-zinc-900">
+                    <div class="flex gap-1">
+                        <div class="w-2.5 h-2.5 rounded-full bg-zinc-700"></div>
+                        <div class="w-2.5 h-2.5 rounded-full bg-zinc-700"></div>
+                        <div class="w-2.5 h-2.5 rounded-full bg-zinc-700"></div>
+                    </div>
+                    <div class="ml-3 text-[11px] text-zinc-500 font-mono">ls -la</div>
+                </div>
+                <pre id="pt-ls-output" class="p-3 text-[12px] font-mono text-emerald-400 leading-relaxed h-[200px] overflow-auto">Click "List" to explore files...</pre>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700">
+                <div class="text-xs font-medium mb-2.5">Upload to container</div>
+                <div class="flex gap-2">
+                    <input type="file" id="pt-upload-file" class="hidden">
+                    <button onclick="document.getElementById('pt-upload-file').click()" class="h-8 px-3 bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600 rounded-lg text-xs font-medium hover:bg-zinc-50 dark:hover:bg-zinc-600 flex items-center gap-1.5">
+                        <i data-lucide="file-up" class="w-3 h-3"></i> Choose .tar
+                    </button>
+                    <input id="pt-upload-path" type="text" placeholder="/app/uploads" class="flex-1 h-8 px-2.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-mono">
+                    <button id="pt-upload-btn" class="h-8 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium">Upload</button>
+                </div>
+                <div class="text-[11px] text-zinc-500 mt-2">Note: Upload expects a .tar archive. For single files, tar them first: <code class="px-1 py-0.5 bg-zinc-200 dark:bg-zinc-700 rounded">tar -cf file.tar myfile.txt</code></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toasts -->
+<div id="toastContainer" class="fixed bottom-4 right-4 z-[100] space-y-2 pointer-events-none"></div>
+
+<script>
+// ===== STATE =====
+let files = JSON.parse(localStorage.getItem('drive_files') || '[]');
+let currentView = 'drive';
+let viewMode = localStorage.getItem('view_mode') || 'grid';
+let selectedFiles = new Set();
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', () => {
+    lucide.createIcons();
+    initDemoFiles();
+    renderFiles();
+    updateCounts();
+    loadSettings();
+    setupEventListeners();
+    updateViewMode();
+    if (window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark');
+});
+
+function initDemoFiles() {
+    if (files.length === 0) {
+        files = [
+            { id: '1', name: 'Project_Final_v3.fig', type: 'design', size: 4820000, source: 'local', createdAt: Date.now()-86400000*2, starred: true, dataUrl: null },
+            { id: '2', name: 'Q4_Report_2024.pdf', type: 'pdf', size: 1250000, source: 'local', createdAt: Date.now()-86400000*5, starred: false, dataUrl: null },
+            { id: '3', name: 'archive.org - nasa images', type: 'archive', size: 0, source: 'archive.org', url: 'https://archive.org/download/nasa', identifier: 'nasa', createdAt: Date.now()-86400000*1, starred: true },
+            { id: '4', name: 'Brand_Guidelines.zip', type: 'archive', size: 8450000, source: 'local', createdAt: Date.now()-86400000*7, starred: false, dataUrl: null },
+        ];
+        saveFiles();
+    }
+}
+
+// ===== FILES =====
+function saveFiles() {
+    localStorage.setItem('drive_files', JSON.stringify(files));
+    updateCounts();
+}
+
+function updateCounts() {
+    document.getElementById('nav-count').textContent = files.length;
+    document.getElementById('fileCount').textContent = `${files.length} items`;
+}
+
+function formatSize(bytes) {
+    if (!bytes) return '—';
+    const units = ['B', 'KB', 'MB', 'GB'];
+    let i = 0;
+    while (bytes >= 1024 && i < 3) { bytes /= 1024; i++; }
+    return `${bytes.toFixed(i ? 1 : 0)} ${units[i]}`;
+}
+
+function getFileIcon(file) {
+    const icons = {
+        pdf: 'file-text', design: 'figma', archive: 'archive', image: 'image',
+        video: 'video', audio: 'music', code: 'code', doc: 'file-text'
+    };
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (['jpg','jpeg','png','gif','webp','svg'].includes(ext)) return 'image';
+    if (['mp4','mov','webm'].includes(ext)) return 'video';
+    if (['mp3','wav','flac'].includes(ext)) return 'music';
+    if (['js','ts','py','html','css','json'].includes(ext)) return 'code';
+    if (['doc','docx','txt','md'].includes(ext)) return 'file-text';
+    return icons[file.type] || 'file';
+}
+
+function renderFiles() {
+    const grid = document.getElementById('gridContainer');
+    const listBody = document.getElementById('listBody');
+    const empty = document.getElementById('emptyState');
+    const query = document.getElementById('searchInput').value.toLowerCase();
+    
+    let filtered = files;
+    if (currentView === 'starred') filtered = files.filter(f => f.starred);
+    if (currentView === 'recent') filtered = [...files].sort((a,b) => b.createdAt - a.createdAt).slice(0,20);
+    if (query) filtered = filtered.filter(f => f.name.toLowerCase().includes(query));
+    
+    if (filtered.length === 0) {
+        grid.innerHTML = '';
+        listBody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+    }
+    empty.classList.add('hidden');
+    
+    // Grid
+    grid.innerHTML = filtered.map(file => {
+        const icon = getFileIcon(file);
+        const isStarred = file.starred;
+        return `
+        <div class="group relative bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-sm transition-all cursor-pointer" onclick="previewFile('${file.id}')">
+            <div class="aspect-[4/3] rounded-lg bg-zinc-50 dark:bg-zinc-800/50 grid place-items-center mb-2.5 relative overflow-hidden">
+                <i data-lucide="${icon}" class="w-8 h-8 text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300 transition-colors"></i>
+                ${file.source === 'archive.org' ? '<div class="absolute top-1.5 left-1.5 w-5 h-5 rounded-md bg-orange-500 grid place-items-center"><i data-lucide="archive" class="w-3 h-3 text-white"></i></div>' : ''}
+                ${file.source === 'portainer' ? '<div class="absolute top-1.5 left-1.5 w-5 h-5 rounded-md bg-blue-600 grid place-items-center"><i data-lucide="server" class="w-3 h-3 text-white"></i></div>' : ''}
+                <button class="absolute top-1.5 right-1.5 w-6 h-6 grid place-items-center rounded-md bg-white/90 dark:bg-zinc-900/90 opacity-0 group-hover:opacity-100 transition-opacity" onclick="event.stopPropagation(); toggleStar('${file.id}')">
+                    <i data-lucide="star" class="w-3.5 h-3.5 ${isStarred ? 'fill-amber-400 text-amber-400' : 'text-zinc-500'}"></i>
+                </button>
+            </div>
+            <div class="space-y-1">
+                <div class="text-[13px] font-medium truncate leading-snug" title="${file.name}">${file.name}</div>
+                <div class="flex items-center justify-between text-[11px] text-zinc-500">
+                    <span>${formatSize(file.size)}</span>
+                    <span>${new Date(file.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span>
+                </div>
+            </div>
+            <button class="absolute top-2 right-2 w-6 h-6 grid place-items-center rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800 opacity-0 group-hover:opacity-100 transition-all" onclick="event.stopPropagation(); showFileMenu(event, '${file.id}')">
+                <i data-lucide="more-horizontal" class="w-3.5 h-3.5"></i>
+            </button>
+        </div>`;
+    }).join('');
+    
+    // List
+    listBody.innerHTML = filtered.map(file => {
+        const icon = getFileIcon(file);
+        const sourceLabel = file.source === 'archive.org' ? 'Archive.org' : file.source === 'portainer' ? 'Portainer' : 'Local';
+        const sourceColor = file.source === 'archive.org' ? 'text-orange-600' : file.source === 'portainer' ? 'text-blue-600' : 'text-zinc-500';
+        return `
+        <div class="grid grid-cols-12 gap-4 px-4 py-2.5 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 cursor-pointer group" onclick="previewFile('${file.id}')">
+            <div class="col-span-6 lg:col-span-5 flex items-center gap-3 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 grid place-items-center shrink-0">
+                    <i data-lucide="${icon}" class="w-4 h-4 text-zinc-500"></i>
+                </div>
+                <span class="text-[13px] truncate">${file.name}</span>
+                ${file.starred ? '<i data-lucide="star" class="w-3 h-3 fill-amber-400 text-amber-400 shrink-0"></i>' : ''}
+            </div>
+            <div class="col-span-2 hidden lg:flex items-center">
+                <span class="text-xs ${sourceColor}">${sourceLabel}</span>
+            </div>
+            <div class="col-span-2 flex items-center text-xs text-zinc-500">${formatSize(file.size)}</div>
+            <div class="col-span-4 lg:col-span-3 flex items-center justify-end gap-2 text-xs text-zinc-500">
+                <span>${new Date(file.createdAt).toLocaleDateString()}</span>
+                <button class="w-6 h-6 grid place-items-center rounded-md hover:bg-zinc-200 dark:hover:bg-zinc-700 opacity-0 group-hover:opacity-100" onclick="event.stopPropagation(); showFileMenu(event, '${file.id}')">
+                    <i data-lucide="more-horizontal" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+        </div>`;
+    }).join('');
+    
+    lucide.createIcons();
+}
+
+function toggleStar(id) {
+    const file = files.find(f => f.id === id);
+    if (file) { file.starred = !file.starred; saveFiles(); renderFiles(); toast(file.starred ? 'Starred' : 'Unstarred'); }
+}
+
+function showFileMenu(e, id) {
+    const file = files.find(f => f.id === id);
+    // Simple actions
+    if (confirm(`Delete "${file.name}"?`)) {
+        files = files.filter(f => f.id !== id);
+        saveFiles(); renderFiles(); toast('Deleted', 'success');
+    }
+}
+
+function previewFile(id) {
+    const file = files.find(f => f.id === id);
+    if (!file) return;
+    
+    document.getElementById('previewTitle').textContent = file.name;
+    document.getElementById('previewMeta').textContent = `${formatSize(file.size)} • ${new Date(file.createdAt).toLocaleDateString()}`;
+    document.getElementById('previewIcon').innerHTML = `<i data-lucide="${getFileIcon(file)}" class="w-4 h-4 text-zinc-500"></i>`;
+    
+    const content = document.getElementById('previewContent');
+    if (file.url) {
+        if (file.url.match(/\.(jpg|jpeg|png|gif|webp)$/i)) {
+            content.innerHTML = `<img src="${file.url}" class="max-w-full max-h-full object-contain rounded-lg" />`;
+        } else {
+            content.innerHTML = `<div class="text-center"><i data-lucide="external-link" class="w-12 h-12 mx-auto text-zinc-400 mb-3"></i><a href="${file.url}" target="_blank" class="text-sm text-violet-600 hover:underline">Open external link</a></div>`;
+        }
+    } else if (file.dataUrl) {
+        content.innerHTML = `<img src="${file.dataUrl}" class="max-w-full max-h-full object-contain rounded-lg" />`;
+    } else {
+        content.innerHTML = `<div class="text-center"><i data-lucide="${getFileIcon(file)}" class="w-16 h-16 mx-auto text-zinc-300 dark:text-zinc-700 mb-3"></i><div class="text-sm text-zinc-500">Preview not available</div><div class="text-xs text-zinc-400 mt-1">${file.name}</div></div>`;
+    }
+    
+    document.getElementById('previewDownload').onclick = () => {
+        if (file.url) window.open(file.url, '_blank');
+        else if (file.dataUrl) { const a = document.createElement('a'); a.href = file.dataUrl; a.download = file.name; a.click(); }
+        else toast('No download available', 'warning');
+    };
+    
+    document.getElementById('previewModal').classList.remove('hidden');
+    lucide.createIcons();
+}
+
+function closePreview() { document.getElementById('previewModal').classList.add('hidden'); }
+
+// ===== UPLOAD =====
+function openUpload() { document.getElementById('uploadModal').classList.remove('hidden'); }
+function closeUpload() { document.getElementById('uploadModal').classList.add('hidden'); }
+
+function handleFiles(fileList) {
+    [...fileList].forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+            files.unshift({
+                id: String(Date.now() + Math.random()),
+                name: file.name,
+                type: file.type.split('/')[0] || 'file',
+                size: file.size,
+                source: 'local',
+                dataUrl: e.target.result,
+                createdAt: Date.now(),
+                starred: false
+            });
+            saveFiles(); renderFiles();
+        };
+        if (file.type.startsWith('image/')) reader.readAsDataURL(file);
+        else { reader.onload = null; files.unshift({ id: String(Date.now() + Math.random()), name: file.name, type: 'file', size: file.size, source: 'local', createdAt: Date.now(), starred: false }); saveFiles(); renderFiles(); }
+    });
+    toast(`${fileList.length} file(s) added`);
+    closeUpload();
+}
+
+// ===== VIEWS =====
+function switchView(view) {
+    currentView = view;
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.view === view;
+        btn.classList.toggle('bg-zinc-900', isActive);
+        btn.classList.toggle('dark:bg-zinc-100', isActive);
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('dark:text-zinc-900', isActive);
+        btn.classList.toggle('text-zinc-600', !isActive);
+        btn.classList.toggle('dark:text-zinc-400', !isActive);
+    });
+    document.getElementById('drive-view').classList.toggle('hidden', !['drive','starred','recent'].includes(view));
+    document.getElementById('archive-view').classList.toggle('hidden', view !== 'archive');
+    document.getElementById('portainer-view').classList.toggle('hidden', view !== 'portainer');
+    if (['drive','starred','recent'].includes(view)) renderFiles();
+}
+
+function updateViewMode() {
+    const grid = viewMode === 'grid';
+    document.getElementById('gridContainer').classList.toggle('hidden', !grid);
+    document.getElementById('listContainer').classList.toggle('hidden', grid);
+    document.getElementById('gridViewBtn').classList.toggle('bg-white', grid);
+    document.getElementById('gridViewBtn').classList.toggle('dark:bg-zinc-700', grid);
+    document.getElementById('gridViewBtn').classList.toggle('shadow-sm', grid);
+    document.getElementById('listViewBtn').classList.toggle('bg-white', !grid);
+    document.getElementById('listViewBtn').classList.toggle('dark:bg-zinc-700', !grid);
+    document.getElementById('listViewBtn').classList.toggle('shadow-sm', !grid);
+}
+
+// ===== SETTINGS =====
+// ARCHIVE.ORG INTEGRATION
+function loadSettings() {
+    const ia = JSON.parse(localStorage.getItem('ia_settings') || '{}');
+    const pt = JSON.parse(localStorage.getItem('pt_settings') || '{}');
+    
+    document.getElementById('ia-access').value = ia.access || '';
+    document.getElementById('ia-secret').value = ia.secret || '';
+    document.getElementById('ia-collection').value = ia.collection || 'opensource';
+    document.getElementById('ia-prefix').value = ia.prefix || '';
+    document.getElementById('ia-upload-collection').value = ia.collection || 'opensource';
+    
+    document.getElementById('pt-url').value = pt.url || '';
+    document.getElementById('pt-key').value = pt.key || '';
+    document.getElementById('pt-endpoint').value = pt.endpoint || '1';
+    
+    updateIntegrationStatus();
+}
+
+function saveSettings() {
+    const ia = {
+        access: document.getElementById('ia-access').value.trim(),
+        secret: document.getElementById('ia-secret').value.trim(),
+        collection: document.getElementById('ia-collection').value.trim(),
+        prefix: document.getElementById('ia-prefix').value.trim()
+    };
+    const pt = {
+        url: document.getElementById('pt-url').value.trim().replace(/\/$/, ''),
+        key: document.getElementById('pt-key').value.trim(),
+        endpoint: document.getElementById('pt-endpoint').value.trim()
+    };
+    localStorage.setItem('ia_settings', JSON.stringify(ia));
+    localStorage.setItem('pt_settings', JSON.stringify(pt));
+    updateIntegrationStatus();
+    closeSettings();
+    toast('Settings saved');
+}
+
+function updateIntegrationStatus() {
+    const ia = JSON.parse(localStorage.getItem('ia_settings') || '{}');
+    const pt = JSON.parse(localStorage.getItem('pt_settings') || '{}');
+    
+    const iaConfigured = !!(ia.access && ia.secret);
+    const ptConfigured = !!(pt.url && pt.key);
+    
+    document.getElementById('ia-badge').textContent = iaConfigured ? 'Configured' : 'Not configured';
+    document.getElementById('ia-badge').className = `text-[11px] px-2 py-0.5 rounded-full ${iaConfigured ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600'}`;
+    
+    document.getElementById('pt-badge').textContent = ptConfigured ? 'Configured' : 'Not configured';
+    document.getElementById('pt-badge').className = `text-[11px] px-2 py-0.5 rounded-full ${ptConfigured ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600'}`;
+    
+    document.getElementById('ia-status-dot').classList.toggle('bg-orange-500', iaConfigured);
+    document.getElementById('pt-status-dot').classList.toggle('bg-blue-500', ptConfigured);
+    document.getElementById('ind-ia-dot').classList.toggle('!bg-orange-500', iaConfigured);
+    document.getElementById('ind-pt-dot').classList.toggle('!bg-blue-500', ptConfigured);
+    
+    document.getElementById('portainerNotConfigured').classList.toggle('hidden', ptConfigured);
+    document.getElementById('portainerContent').classList.toggle('hidden', !ptConfigured);
+}
+
+function openSettings(tab='archive') {
+    document.getElementById('settingsModal').classList.remove('hidden');
+    document.querySelectorAll('.settings-nav').forEach(b => b.classList.remove('bg-zinc-100','dark:bg-zinc-800'));
+    document.querySelector(`[data-settings="${tab}"]`).classList.add('bg-zinc-100','dark:bg-zinc-800');
+    document.getElementById('settings-archive').classList.toggle('hidden', tab !== 'archive');
+    document.getElementById('settings-portainer').classList.toggle('hidden', tab !== 'portainer');
+    lucide.createIcons();
+}
+function closeSettings() { document.getElementById('settingsModal').classList.add('hidden'); }
+
+// ===== ARCHIVE.ORG INTEGRATION =====
+async function searchArchive(query) {
+    if (!query) return;
+    const loading = document.getElementById('archiveLoading');
+    const results = document.getElementById('archiveResults');
+    const empty = document.getElementById('archiveEmpty');
+    
+    loading.classList.remove('hidden'); loading.classList.add('grid');
+    results.innerHTML = ''; empty.classList.add('hidden');
+    
+    try {
+        const url = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(query)}&fl[]=identifier,title,description,downloads,item_size,mediatype&sort[]=downloads desc&rows=24&output=json`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const docs = data.response?.docs || [];
+        
+        loading.classList.add('hidden'); loading.classList.remove('grid');
+        
+        if (docs.length === 0) {
+            empty.classList.remove('hidden');
+            empty.innerHTML = `<i data-lucide="search-x" class="w-10 h-10 mx-auto text-zinc-300 dark:text-zinc-700 mb-3"></i><div class="text-sm text-zinc-500">No results for "${query}"</div>`;
+            lucide.createIcons();
+            return;
+        }
+        
+        results.innerHTML = docs.map(doc => `
+            <div class="group bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 p-4 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-orange-500/10 grid place-items-center shrink-0">
+                        <i data-lucide="${doc.mediatype==='movies'?'film':doc.mediatype==='audio'?'music':doc.mediatype==='texts'?'book-open':'archive'}" class="w-5 h-5 text-orange-600"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="font-medium text-[14px] leading-snug line-clamp-2">${doc.title || doc.identifier}</h3>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="text-[11px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 font-mono">${doc.identifier}</span>
+                            <span class="text-[11px] text-zinc-500">${((doc.item_size||0)/1024/1024).toFixed(1)} MB</span>
+                            <span class="text-[11px] text-zinc-500">•</span>
+                            <span class="text-[11px] text-zinc-500">${(doc.downloads||0).toLocaleString()} downloads</span>
+                        </div>
+                        <p class="text-xs text-zinc-600 dark:text-zinc-400 mt-2 line-clamp-2">${(doc.description||'').substring(0,140)}</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                    <button onclick="window.open('https://archive.org/details/${doc.identifier}','_blank')" class="h-7 px-2.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-medium flex items-center gap-1">
+                        <i data-lucide="external-link" class="w-3 h-3"></i> Preview
+                    </button>
+                    <button onclick="importFromArchive('${doc.identifier}','${(doc.title||'').replace(/'/g,"\\'")}','${doc.item_size||0}')" class="h-7 px-2.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-medium flex items-center gap-1">
+                        <i data-lucide="folder-down" class="w-3 h-3"></i> Import
+                    </button>
+                    <button onclick="window.open('https://archive.org/download/${doc.identifier}','_blank')" class="h-7 px-2.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-medium flex items-center gap-1 ml-auto">
+                        <i data-lucide="download" class="w-3 h-3"></i>
+                    </button>
+                </div>
+            </div>
+        `).join('');
+        lucide.createIcons();
+    } catch (err) {
+        loading.classList.add('hidden');
+        toast('Archive.org search failed: ' + err.message, 'error');
+    }
+}
+
+function importFromArchive(identifier, title, size) {
+    files.unshift({
+        id: String(Date.now()),
+        name: title || identifier,
+        type: 'archive',
+        size: parseInt(size),
+        source: 'archive.org',
+        url: `https://archive.org/download/${identifier}`,
+        identifier,
+        createdAt: Date.now(),
+        starred: false
+    });
+    saveFiles();
+    toast(`Imported "${title || identifier}" to Drive`);
+    switchView('drive');
+}
+
+function openArchiveUpload() {
+    const ia = JSON.parse(localStorage.getItem('ia_settings') || '{}');
+    if (!ia.access || !ia.secret) {
+        toast('Configure Archive.org keys in Settings first', 'warning');
+        openSettings('archive');
+        return;
+    }
+    document.getElementById('ia-identifier').value = `${ia.prefix || 'item'}-${Date.now().toString(36)}`;
+    document.getElementById('ia-upload-collection').value = ia.collection || 'opensource';
+    
+    // Populate file source
+    const select = document.getElementById('ia-file-source');
+    select.innerHTML = '<option value="new">Upload new file</option>' + files.slice(0,20).map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+    
+    document.getElementById('archiveUploadModal').classList.remove('hidden');
+}
+function closeArchiveUpload() { document.getElementById('archiveUploadModal').classList.add('hidden'); }
+
+async function uploadToArchive() {
+    const ia = JSON.parse(localStorage.getItem('ia_settings') || '{}');
+    const identifier = document.getElementById('ia-identifier').value.trim();
+    const title = document.getElementById('ia-title').value.trim() || identifier;
+    const collection = document.getElementById('ia-upload-collection').value.trim();
+    const description = document.getElementById('ia-description').value.trim();
+    const useProxy = document.getElementById('ia-use-proxy').checked;
+    
+    let file, fileName;
+    const sourceId = document.getElementById('ia-file-source').value;
+    if (sourceId === 'new') {
+        file = document.getElementById('ia-file-input').files[0];
+        if (!file) return toast('Select a file', 'warning');
+        fileName = file.name;
+    } else {
+        const driveFile = files.find(f => f.id === sourceId);
+        if (!driveFile) return toast('File not found', 'error');
+        if (!driveFile.dataUrl) return toast('Only local files can be uploaded', 'warning');
+        const res = await fetch(driveFile.dataUrl);
+        file = await res.blob();
+        fileName = driveFile.name;
+    }
+    
+    const btn = document.getElementById('ia-upload-btn');
+    btn.disabled = true;
+    document.getElementById('ia-progress-wrap').classList.remove('hidden');
+    
+    try {
+        const baseUrl = useProxy ? 'https://corsproxy.io/?' : '';
+        const uploadUrl = `${baseUrl}https://s3.us.archive.org/${identifier}/${encodeURIComponent(fileName)}`;
+        
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', uploadUrl);
+        xhr.setRequestHeader('Authorization', `LOW ${ia.access}:${ia.secret}`);
+        xhr.setRequestHeader('x-amz-auto-make-bucket', '1');
+        xhr.setRequestHeader('x-archive-meta-title', title);
+        xhr.setRequestHeader('x-archive-meta-collection', collection);
+        if (description) xhr.setRequestHeader('x-archive-meta-description', description);
+        xhr.setRequestHeader('x-archive-meta-mediatype', 'data');
+        
+        xhr.upload.onprogress = e => {
+            if (e.lengthComputable) {
+                const pct = Math.round((e.loaded / e.total) * 100);
+                document.getElementById('ia-progress').style.width = pct + '%';
+                document.getElementById('ia-progress-pct').textContent = pct + '%';
+            }
+        };
+        
+        xhr.onload = () => {
+            btn.disabled = false;
+            if (xhr.status >= 200 && xhr.status < 300) {
+                document.getElementById('ia-result').classList.remove('hidden');
+                document.getElementById('ia-result').innerHTML = `
+                    <div class="flex items-start gap-2.5">
+                        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600 mt-0.5"></i>
+                        <div>
+                            <div class="text-sm font-medium text-emerald-900 dark:text-emerald-100">Upload successful!</div>
+                            <a href="https://archive.org/details/${identifier}" target="_blank" class="text-xs text-emerald-700 dark:text-emerald-300 hover:underline">View at archive.org/details/${identifier}</a>
+                        </div>
+                    </div>`;
+                lucide.createIcons();
+                toast('Uploaded to Archive.org');
+            } else {
+                toast(`Upload failed: ${xhr.status} ${xhr.statusText}`, 'error');
+            }
+        };
+        xhr.onerror = () => { btn.disabled = false; toast('Upload error - try CORS proxy', 'error'); };
+        xhr.send(file);
+    } catch (err) {
+        btn.disabled = false;
+        toast('Upload failed: ' + err.message, 'error');
+    }
+}
+
+// ===== PORTAINER INTEGRATION =====
+let currentContainer = null;
+
+async function connectPortainer() {
+    const pt = JSON.parse(localStorage.getItem('pt_settings') || '{}');
+    if (!pt.url || !pt.key) return toast('Configure Portainer first', 'warning');
+    
+    const btn = document.getElementById('portainerConnectBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Connecting</span>';
+    
+    try {
+        // Containers
+        const containersRes = await fetch(`${pt.url}/api/endpoints/${pt.endpoint}/docker/containers/json?all=1`, {
+            headers: { 'X-API-Key': pt.key }
+        });
+        if (!containersRes.ok) throw new Error(`HTTP ${containersRes.status}`);
+        const containers = await containersRes.json();
+        
+        document.getElementById('pt-endpoint-name').textContent = `Endpoint ${pt.endpoint}`;
+        document.getElementById('pt-endpoint-url').textContent = pt.url;
+        document.getElementById('pt-stats').textContent = containers.length;
+        
+        const tbody = document.getElementById('portainerContainers');
+        tbody.innerHTML = containers.map(c => {
+            const name = (c.Names?.[0] || c.Id).replace(/^\//, '');
+            const status = c.State || 'unknown';
+            const statusColor = status === 'running' ? 'text-emerald-600' : status === 'exited' ? 'text-zinc-500' : 'text-amber-600';
+            const ports = (c.Ports || []).map(p => p.PublicPort ? `${p.PublicPort}:${p.PrivatePort}` : p.PrivatePort).join(', ') || '—';
+            return `
+            <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                <td class="px-4 py-2.5">
+                    <div class="flex items-center gap-2">
+                        <div class="w-1.5 h-1.5 rounded-full ${status==='running'?'bg-emerald-500':'bg-zinc-400'}"></div>
+                        <span class="font-medium text-[13px]">${name}</span>
+                    </div>
+                    <div class="text-[11px] text-zinc-500 font-mono ml-3.5">${c.Id.substring(0,12)}</div>
+                </td>
+                <td class="px-4 py-2.5 hidden md:table-cell text-xs text-zinc-600 dark:text-zinc-400 truncate max-w-[200px]">${c.Image}</td>
+                <td class="px-4 py-2.5"><span class="text-xs ${statusColor}">${status}</span></td>
+                <td class="px-4 py-2.5 hidden lg:table-cell text-[11px] font-mono text-zinc-500">${ports}</td>
+                <td class="px-4 py-2.5 text-right">
+                    <div class="flex items-center justify-end gap-1">
+                        ${status !== 'running' ? `<button onclick="containerAction('${c.Id}','start')" class="w-6 h-6 grid place-items-center rounded hover:bg-zinc-200 dark:hover:bg-zinc-700" title="Start"><i data-lucide="play" class="w-3 h-3"></i></button>` : ''}
+                        ${status === 'running' ? `<button onclick="containerAction('${c.Id}','stop')" class="w-6 h-6 grid place-items-center rounded hover:bg-zinc-200 dark:hover:bg-zinc-700" title="Stop"><i data-lucide="square" class="w-3 h-3"></i></button>` : ''}
+                        <button onclick="containerAction('${c.Id}','restart')" class="w-6 h-6 grid place-items-center rounded hover:bg-zinc-200 dark:hover:bg-zinc-700" title="Restart"><i data-lucide="rotate-cw" class="w-3 h-3"></i></button>
+                        <button onclick="openPtBrowse('${c.Id}','${name}')" class="h-6 px-2 rounded bg-blue-600 text-white text-[11px] font-medium hover:bg-blue-700">Browse</button>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
+        
+        // Volumes
+        try {
+            const volRes = await fetch(`${pt.url}/api/endpoints/${pt.endpoint}/docker/volumes`, { headers: { 'X-API-Key': pt.key } });
+            if (volRes.ok) {
+                const volData = await volRes.json();
+                const vols = volData.Volumes || [];
+                document.getElementById('portainerVolumes').innerHTML = vols.slice(0,10).map(v => `
+                    <div class="px-4 py-2.5 flex items-center justify-between hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                        <div>
+                            <div class="text-[13px] font-medium">${v.Name}</div>
+                            <div class="text-[11px] text-zinc-500">${v.Driver} • ${v.Mountpoint || '—'}</div>
+                        </div>
+                        <button onclick="toast('Volume import requires Portainer backup API','warning')" class="text-[11px] px-2 py-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-700">Import</button>
+                    </div>
+                `).join('') || '<div class="px-4 py-8 text-center text-xs text-zinc-500">No volumes</div>';
+            }
+        } catch {}
+        
+        toast(`Connected to Portainer - ${containers.length} containers`);
+        lucide.createIcons();
+    } catch (err) {
+        toast('Connection failed: ' + err.message + ' (CORS?)', 'error');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="plug" class="w-3.5 h-3.5"></i><span>Connect</span>';
+        lucide.createIcons();
+    }
+}
+
+async function containerAction(id, action) {
+    const pt = JSON.parse(localStorage.getItem('pt_settings') || '{}');
+    try {
+        const res = await fetch(`${pt.url}/api/endpoints/${pt.endpoint}/docker/containers/${id}/${action}`, {
+            method: 'POST',
+            headers: { 'X-API-Key': pt.key }
+        });
+        if (res.ok) { toast(`Container ${action}ed`); setTimeout(connectPortainer, 1000); }
+        else throw new Error(`HTTP ${res.status}`);
+    } catch (err) {
+        toast(`Failed to ${action}: ${err.message}`, 'error');
+    }
+}
+
+function openPtBrowse(id, name) {
+    currentContainer = { id, name };
+    document.getElementById('pt-browse-name').textContent = name;
+    document.getElementById('pt-browse-id').textContent = id.substring(0,12);
+    document.getElementById('pt-path').value = '/';
+    document.getElementById('pt-ls-output').textContent = 'Click "List" to explore files...';
+    document.getElementById('portainerBrowseModal').classList.remove('hidden');
+}
+function closePtBrowse() { document.getElementById('portainerBrowseModal').classList.add('hidden'); currentContainer = null; }
+
+async function ptListFiles() {
+    if (!currentContainer) return;
+    const pt = JSON.parse(localStorage.getItem('pt_settings') || '{}');
+    const path = document.getElementById('pt-path').value || '/';
+    const output = document.getElementById('pt-ls-output');
+    output.textContent = 'Listing...';
+    
+    try {
+        // Create exec
+        const execRes = await fetch(`${pt.url}/api/endpoints/${pt.endpoint}/docker/containers/${currentContainer.id}/exec`, {
+            method: 'POST',
+            headers: { 'X-API-Key': pt.key, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ AttachStdout: true, AttachStderr: true, Cmd: ['ls', '-lap', '--color=never', path], Tty: false })
+        });
+        if (!execRes.ok) throw new Error('Exec create failed');
+        const exec = await execRes.json();
+        
+        // Start exec
+        const startRes = await fetch(`${pt.url}/api/endpoints/${pt.endpoint}/docker/exec/${exec.Id}/start`, {
+            method: 'POST',
+            headers: { 'X-API-Key': pt.key, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ Detach: false, Tty: false })
+        });
+        const text = await startRes.text();
+        // Docker multiplexes streams, strip headers
+        const clean = text.replace(/[\x00-\x08\x0B-\x1F]/g, '').trim();
+        output.textContent = clean || '(empty)';
+    } catch (err) {
+        output.textContent = `Error: ${err.message}\n\nNote: Ensure Portainer API allows exec and CORS is enabled.`;
+    }
+}
+
+async function ptDownloadTar() {
+    if (!currentContainer) return;
+    const pt = JSON.parse(localStorage.getItem('pt_settings') || '{}');
+    const path = document.getElementById('pt-path').value || '/';
+    
+    try {
+        const res = await fetch(`${pt.url}/api/endpoints/${pt.endpoint}/docker/containers/${currentContainer.id}/archive?path=${encodeURIComponent(path)}`, {
+            headers: { 'X-API-Key': pt.key }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${currentContainer.name}-${path.replace(/\//g,'_')}.tar`;
+        a.click();
+        URL.revokeObjectURL(url);
+        toast('Downloaded .tar archive');
+    } catch (err) {
+        toast('Download failed: ' + err.message, 'error');
+    }
+}
+
+async function ptUploadTar() {
+    if (!currentContainer) return;
+    const pt = JSON.parse(localStorage.getItem('pt_settings') || '{}');
+    const file = document.getElementById('pt-upload-file').files[0];
+    const path = document.getElementById('pt-upload-path').value || '/';
+    if (!file) return toast('Select a .tar file', 'warning');
+    
+    try {
+        const res = await fetch(`${pt.url}/api/endpoints/${pt.endpoint}/docker/containers/${currentContainer.id}/archive?path=${encodeURIComponent(path)}&noOverwriteDirNonDir=true`, {
+            method: 'PUT',
+            headers: { 'X-API-Key': pt.key, 'Content-Type': 'application/x-tar' },
+            body: file
+        });
+        if (res.ok) { toast('Uploaded to container'); ptListFiles(); }
+        else throw new Error(`HTTP ${res.status}`);
+    } catch (err) {
+        toast('Upload failed: ' + err.message, 'error');
+    }
+}
+
+// ===== UTILITIES =====
+function toast(msg, type='success') {
+    const icons = { success: 'check-circle', error: 'alert-circle', warning: 'alert-triangle' };
+    const colors = { success: 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900', error: 'bg-red-600 text-white', warning: 'bg-amber-500 text-black' };
+    const el = document.createElement('div');
+    el.className = `pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl shadow-lg ${colors[type]} text-[13px] font-medium min-w-[280px]`;
+    el.innerHTML = `<i data-lucide="${icons[type]}" class="w-4 h-4 shrink-0"></i><span class="flex-1">${msg}</span>`;
+    document.getElementById('toastContainer').appendChild(el);
+    lucide.createIcons();
+    setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(8px)'; setTimeout(() => el.remove(), 200); }, 3500);
+}
+
+function setupEventListeners() {
+    // Navigation
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+    
+    // Mobile menu
+    document.getElementById('menuBtn').onclick = () => {
+        document.getElementById('sidebar').classList.toggle('-translate-x-full');
+        document.getElementById('overlay').classList.toggle('hidden');
+    };
+    document.getElementById('overlay').onclick = () => {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('overlay').classList.add('hidden');
+    };
+    
+    // Search
+    document.getElementById('searchInput').addEventListener('input', renderFiles);
+    
+    // View toggle
+    document.getElementById('gridViewBtn').onclick = () => { viewMode='grid'; localStorage.setItem('view_mode','grid'); updateViewMode(); };
+    document.getElementById('listViewBtn').onclick = () => { viewMode='list'; localStorage.setItem('view_mode','list'); updateViewMode(); };
+    
+    // Upload
+    document.getElementById('uploadBtn').onclick = openUpload;
+    document.getElementById('dropZone').onclick = () => document.getElementById('fileInput').click();
+    document.getElementById('fileInput').onchange = e => handleFiles(e.target.files);
+    document.getElementById('modalFileInput').onchange = e => handleFiles(e.target.files);
+    
+    // Drag & drop
+    const dz = document.getElementById('dropZone');
+    ['dragenter','dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag-over'); }));
+    ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag-over'); }));
+    dz.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
+    
+    // Upload modal tabs
+    document.querySelectorAll('.upload-tab').forEach(tab => {
+        tab.onclick = () => {
+            document.querySelectorAll('.upload-tab').forEach(t => t.classList.remove('bg-white','dark:bg-zinc-700','shadow-sm'));
+            tab.classList.add('bg-white','dark:bg-zinc-700','shadow-sm');
+            document.getElementById('tab-local').classList.toggle('hidden', tab.dataset.tab !== 'local');
+            document.getElementById('tab-url').classList.toggle('hidden', tab.dataset.tab !== 'url');
+        };
+    });
+    
+    // URL upload
+    document.querySelectorAll('.url-preset').forEach(btn => {
+        btn.onclick = () => { document.getElementById('urlInput').value = btn.dataset.prefix; document.getElementById('urlInput').focus(); };
+    });
+    document.getElementById('urlAddBtn').onclick = () => {
+        const url = document.getElementById('urlInput').value.trim();
+        if (!url) return;
+        const name = url.split('/').pop() || 'download';
+        files.unshift({ id: String(Date.now()), name, type: 'file', size: 0, source: url.includes('archive.org')?'archive.org':url.includes('portainer')?'portainer':'url', url, createdAt: Date.now(), starred: false });
+        saveFiles(); renderFiles(); closeUpload(); toast('Added from URL');
+    };
+    
+    // Settings
+    document.getElementById('settingsBtn').onclick = () => openSettings();
+    document.querySelectorAll('.settings-nav').forEach(btn => btn.onclick = () => openSettings(btn.dataset.settings));
+    document.getElementById('pt-test').onclick = connectPortainer;
+    
+    // Archive
+    document.getElementById('archiveSearchBtn').onclick = () => searchArchive(document.getElementById('archiveSearch').value);
+    document.getElementById('archiveSearch').addEventListener('keydown', e => { if (e.key === 'Enter') searchArchive(e.target.value); });
+    document.querySelectorAll('.archive-quick').forEach(btn => btn.onclick = () => { document.getElementById('archiveSearch').value = btn.dataset.q; searchArchive(btn.dataset.q); });
+    document.getElementById('archiveUploadBtn').onclick = openArchiveUpload;
+    document.getElementById('ia-upload-btn').onclick = uploadToArchive;
+    document.getElementById('ia-file-input').onchange = e => {
+        const f = e.target.files[0];
+        if (f) { document.getElementById('ia-file-name').textContent = f.name; document.getElementById('ia-file-name').classList.remove('hidden'); if (!document.getElementById('ia-title').value) document.getElementById('ia-title').value = f.name.replace(/\.[^/.]+$/, ''); }
+    };
+    
+    // Portainer
+    document.getElementById('portainerConnectBtn').onclick = connectPortainer;
+    document.getElementById('portainerRefreshBtn').onclick = connectPortainer;
+    document.getElementById('pt-list-btn').onclick = ptListFiles;
+    document.getElementById('pt-download-tar').onclick = ptDownloadTar;
+    document.getElementById('pt-upload-btn').onclick = ptUploadTar;
+    
+    // Indicators
+    document.getElementById('indicator-ia').onclick = () => { switchView('archive'); };
+    document.getElementById('indicator-pt').onclick = () => { switchView('portainer'); };
+    
+    // Keyboard
+    document.addEventListener('keydown', e => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('searchInput').focus(); }
+        if (e.key === 'Escape') { closePreview(); closeUpload(); closeSettings(); closeArchiveUpload(); closePtBrowse(); }
+    });
+}
+
+// Initialize icons after dynamic content
+new MutationObserver(() => lucide.createIcons()).observe(document.body, { childList: true, subtree: true });
+</script>
+</body>
+</html>
